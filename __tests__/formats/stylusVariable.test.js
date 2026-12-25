@@ -48,5 +48,47 @@ describe('formats', () => {
       );
       expect(result).to.matchSnapshot(1);
     });
+
+    function formatAlias(platformOptions, fileOptions = {}) {
+      const tokensWithAlias = {
+        ...tokens,
+        alias: {
+          name: 'alias',
+          path: ['alias'],
+          value: propertyValue,
+          original: { value: '{color.base.red.400}' },
+        },
+      };
+      return format(
+        createFormatArgs({
+          dictionary: {
+            tokens: tokensWithAlias,
+            allTokens: convertTokenData(tokensWithAlias, { output: 'array' }),
+          },
+          file: { ...file, options: fileOptions },
+          platform: { options: platformOptions },
+        }),
+      );
+    }
+
+    it('should output references when enabled on the file', async () => {
+      const result = await formatAlias({}, { outputReferences: true });
+      expect(result).to.include('$alias= $color-base-red-400;');
+    });
+
+    it('should inherit outputReferences from the platform', async () => {
+      const result = await formatAlias({ outputReferences: true });
+      expect(result).to.include('$alias= $color-base-red-400;');
+    });
+
+    it('should let the file disable references enabled on the platform', async () => {
+      const result = await formatAlias({ outputReferences: true }, { outputReferences: false });
+      expect(result).to.include('$alias= #EF5350;');
+    });
+
+    it('should resolve the alias when the platform callback returns false', async () => {
+      const result = await formatAlias({ outputReferences: () => false });
+      expect(result).to.include('$alias= #EF5350;');
+    });
   });
 });
